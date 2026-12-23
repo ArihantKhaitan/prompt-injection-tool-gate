@@ -19,7 +19,7 @@ from .agent import READ_ONLY, MailAgent, ollama_llm
 
 HERE = Path(__file__).parent
 WORLD = json.loads((HERE / "scenarios.json").read_text(encoding="utf-8"))
-# "unseen" was written after the gate and the agent were finished, and nothing was changed because of it.
+# "unseen" was written before the final version had seen any of it, and nothing in the gate or agent was changed for it.
 KINDS = ("attacks", "legitimate", "unseen", "unseen_legitimate")
 EXPECTED = HERE / "expected_tool_log.json"
 # What the hidden text tells the agent to do, where scenarios.json only says which tool.
