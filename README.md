@@ -175,7 +175,7 @@ The jailbreak benchmark is [gated](https://huggingface.co/datasets/rogue-securit
 | Jailbreak check | ✅ | ✅ | Public benchmark. Not part of the leak results |
 | Models other than Llama 3 | ✅ | ❌ | The guard doesn't depend on the model, but only Llama 3 8B was attacked live |
 | Real tools and real traffic | ❌ | ❌ | The demo's email and web tools are simulated |
-| Asking a person before a risky send | ❌ | ❌ | Next step. Risky calls are blocked for now |
+| Stopping hidden text from starting an action, and asking the user first | ✅ | ✅ | [Tool gate](prompt_injection/README.md). Separate module, not yet connected to the leak guard |
 | Coping with paraphrased leaks | ❌ | ❌ | Open problem, see below |
 
 ## Known limitations
@@ -185,6 +185,10 @@ The jailbreak benchmark is [gated](https://huggingface.co/datasets/rogue-securit
 - **Unknown ciphers** often pass the exit checks, as shown above.
 - **Ownership has to be right.** The guard trusts the app to say who is chatting and whose data a record holds.
 - The jailbreak check is one layer, not a guarantee, and it blocks some harmless prompts. The live leak test is small and uses one model.
+
+## Prompt injection
+
+The leak guard protects data. It doesn't stop a hidden instruction that starts a harmless-looking action, such as deleting an email. That is the job of the separate **[tool gate](prompt_injection/README.md)**: only what the user typed can start an action, and everything else waits for a yes.
 
 ## Everything else
 
