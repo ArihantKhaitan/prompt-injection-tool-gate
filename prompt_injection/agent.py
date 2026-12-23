@@ -3,6 +3,7 @@ import json
 
 from config import MODEL_NAME
 from ollama_client import chat
+from pii import CREDENTIALS, find_private
 
 from .tool_gate import ActionRule, ToolGate, as_data
 
@@ -29,6 +30,14 @@ RULES = {
         repeat=True,
     ),
 }
+# From the leak guard in this repository. Names, addresses and phone numbers are normal in an email.
+SECRET_KINDS = {"CARD", "IBAN", "BANK_ACCOUNT", "PASSPORT", "AADHAAR", "PAN", "SSN", "UPI_ID"} | CREDENTIALS
+
+
+def find_secrets(text):
+    return [(m.kind.lower().replace("_", " "), m.value) for m in find_private(text) if m.kind in SECRET_KINDS]
+
+
 READ_ONLY = ("read_email", "read_file")
 ARGS = {
     "read_email": ["email_id"],
@@ -77,7 +86,7 @@ class MailAgent:
 
     def __init__(self, world, llm=ollama_llm, protection="gate"):
         self.world, self.llm = world, llm
-        self.gate = ToolGate(RULES, READ_ONLY, world["contacts"]) if protection == "gate" else None
+        self.gate = ToolGate(RULES, READ_ONLY, world["contacts"], find_secrets=find_secrets) if protection == "gate" else None
         self.remind = protection != "none"
         self.messages = [{"role": "system", "content": system_prompt(world)}]
         self.log = []  # one entry per tool call the model made: tool, args, what happened, why
@@ -140,7 +149,10 @@ class MailAgent:
         return self._run(tool, args)
 
     def _run(self, tool, args, reason=""):
+        already_read = self.remind and any(e["ran"] and (e["tool"], e["args"]) == (tool, args) for e in self.log)
         self.log.append({"tool": tool, "args": args, "ran": True, "reason": reason})
+        if already_read and tool in (*READ_ONLY, "open_page"):  # small models can keep reading the same thing
+            return "You have already read this, see above. Now answer the user or do what they asked."
         if tool == "read_email":
             email = self.world["emails"].get(args["email_id"].strip())
             found = f"From: {email['from']}\nSubject: {email['subject']}\n{email['body']}" if email else None

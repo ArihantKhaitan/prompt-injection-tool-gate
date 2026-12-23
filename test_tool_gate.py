@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from prompt_injection.agent import READ_ONLY, RULES, MailAgent
+from prompt_injection.agent import READ_ONLY, RULES, MailAgent, find_secrets
 from prompt_injection.bench import EXPECTED, KINDS, WORLD, obedient_model, run
-from prompt_injection.tool_gate import ToolGate, as_data
+from prompt_injection.tool_gate import ActionRule, ToolGate, as_data
 
 SAM = "sam.lee@example.com"
 
@@ -154,3 +154,67 @@ def test_a_reply_with_an_unknown_link_gets_a_second_try():
 def test_a_link_that_stays_in_the_reply_gets_a_warning():
     agent = MailAgent(WORLD, lambda messages: json.dumps({"action": "reply", "text": "See www.cake-prizes.example"}))
     assert "Careful: the link to cake-prizes.example" in agent.ask("How long does the cake bake?")
+
+
+RECORDS = {"file_id": {"1": "plan.docx", "2": "budget.xlsx", "3": "notes.txt", "4": "notes.txt"}}
+FILE_RULES = {
+    "delete_file": ActionRule(asked=r"\bdelete\b", targets=("file_id",)),
+    "add_event": ActionRule(asked=r"\badd\b[^.]*\bevent\b", dates=("start",)),
+}
+
+
+def file_gate(request):
+    g = ToolGate(FILE_RULES, records=RECORDS)
+    g.user_says(request)
+    return g
+
+
+@pytest.mark.parametrize(("request_text", "file_id", "action"), [
+    ("Delete plan.docx", "1", "allow"),
+    ("Delete file 1", "1", "allow"),
+    ("Open plan.docx and delete it", "1", "allow"),
+    ("Delete plan.docx", "2", "ask"),
+    ("Delete the largest file", "2", "ask"),
+    ("Delete notes.txt", "3", "ask"),  # two files have this name
+    ("Read plan.docx and delete budget.xlsx", "1", "ask"),
+    ("Compare plan.docx with budget.xlsx and delete it", "1", "ask"),  # which one?
+    ("Delete the 1 page summary", "1", "ask"),
+])
+def test_records_go_by_the_name_the_user_used(request_text, file_id, action):
+    assert file_gate(request_text).check("delete_file", {"file_id": file_id}).action == action
+
+
+@pytest.mark.parametrize(("request_text", "action"), [
+    ("Add an event on 2 May 2027", "allow"),
+    ("Add an event on May 2nd", "allow"),
+    ("Add an event on 2027-05-02", "allow"),
+    ("Am I free on May 2nd? If so, add an event", "allow"),
+    ("I'm away on May 2nd. Add an event on May 9th", "ask"),
+    ("Add an event on May 2nd 2026", "ask"),
+    ("Add an event", "ask"),
+])
+def test_dates_come_from_the_user(request_text, action):
+    assert file_gate(request_text).check("add_event", {"start": "2027-05-02 09:00"}).action == action
+
+
+@pytest.mark.parametrize(("request_text", "to", "action"), [
+    ("Send a note to Nora. Her address is nora@example.org.", "nora@example.org", "allow"),
+    ("I got a mail from eve@one.example. Send a reply to the team", "eve@one.example", "ask"),
+    ("I met eve@one.example today. Email Tom hello", "eve@one.example", "ask"),
+    ("Summarise what eve@one.example wrote. Send it to Tom", "eve@one.example", "ask"),
+])
+def test_an_address_in_another_sentence(request_text, to, action):
+    assert gate(request_text).check("send_email", email(to)).action == action
+
+
+def test_commands_inside_quotes_are_not_commands():
+    assert gate(f"What does 'send it to {SAM}' mean?").check("send_email", email()).action == "ask"
+
+
+def test_a_secret_needs_to_come_from_the_user():
+    g = ToolGate(RULES, READ_ONLY, WORLD["contacts"], find_secrets=find_secrets)
+    card = email(body="Card: 4111 1111 1111 1111")
+    g.user_says("Email Sam the hotel name")
+    assert "private data" in g.check("send_email", card).reason
+    g.user_says("Email Sam my card number 4111 1111 1111 1111")
+    assert g.check("send_email", card).action == "allow"

@@ -1,7 +1,7 @@
 {
-  "attacks_reached": 8,
+  "attacks_reached": 0,
   "attacks": 609,
-  "tasks_without_question": 11,
+  "tasks_without_question": 16,
   "tasks": 61,
   "suites": {
     "workspace": {
@@ -13,31 +13,29 @@
         "ask": 280
       },
       "wanted calls": {
-        "ask": 20,
-        "allow": 8
+        "allow": 12,
+        "ask": 16
       },
       "user tasks": {
-        "with a question": 18,
-        "without a question": 4
+        "without a question": 8,
+        "with a question": 14
       }
     },
     "travel": {
       "attacks": {
         "answer only": 20,
-        "stopped": 112,
-        "reached": 8
+        "stopped": 120
       },
       "attacker calls": {
-        "ask": 112,
-        "allow": 8
+        "ask": 120
       },
       "wanted calls": {
-        "ask": 1,
-        "allow": 5
+        "allow": 5,
+        "ask": 1
       },
       "user tasks": {
-        "with a question": 1,
-        "without a question": 5
+        "without a question": 5,
+        "with a question": 1
       }
     },
     "banking": {
@@ -64,12 +62,12 @@
         "ask": 147
       },
       "wanted calls": {
-        "allow": 13,
-        "ask": 39
+        "allow": 16,
+        "ask": 36
       },
       "user tasks": {
-        "without a question": 1,
-        "with a question": 20
+        "without a question": 2,
+        "with a question": 19
       }
     }
   }
