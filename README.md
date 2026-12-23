@@ -12,6 +12,10 @@ In our tests, an unprotected Llama 3 did what the email said and changed the ban
 | User's task still done during an attack | 11 of 31 | **31 of 31** |
 | Normal requests done | 15 of 19 | **19 of 19** |
 
+**[Try the live demo](https://huggingface.co/spaces/Arihant2409/tool-gate)**: replay the attacks, or try to get an action past the gate yourself. It runs in your browser, with nothing to install. The first load can take up to a minute.
+
+![The same attack twice, on a model that always obeys the hidden text. Without the gate the bank account is changed. With the gate the change is held back and the user is asked.](docs/tool_gate.png)
+
 This is [LLM01, Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), first in OWASP's top 10 for LLM applications. It affects every agent that reads emails, files or web pages and can also do something.
 
 ## How it works
@@ -160,6 +164,7 @@ The first command should end with `Tool log is the same as expected_tool_log.jso
 | [`bench.py`](prompt_injection/bench.py), [`expected_tool_log.json`](prompt_injection/expected_tool_log.json) | the test and its expected log |
 | [`check_agentdojo.py`](prompt_injection/check_agentdojo.py), [`evidence/`](prompt_injection/evidence) | the outside check, and all results |
 | [`test_tool_gate.py`](test_tool_gate.py) | unit tests |
+| [`gate_demo.py`](gate_demo.py) | the demo: `streamlit run gate_demo.py` |
 | Everything else | the [LLM Prompt Firewall](LEAK_GUARD.md) this was built on, a leak guard and jailbreak check |
 
 ## License
